@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - SkillSwap</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="logo">
+        <i class="fas fa-exchange-alt"></i>
+        <span>SkillSwap</span>
+      </div>
+      <div class="nav-links">
+        <a href="dashboard.html" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+        <a href="users.html"><i class="fas fa-users"></i> Utilisateurs</a>
+        <a href="requests.html"><i class="fas fa-inbox"></i> Demandes</a>
+        <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Déconnexion</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <div class="dashboard-header">
+      <h1><i class="fas fa-tachometer-alt"></i> Tableau de bord</h1>
+      <p>Bienvenue sur votre espace SkillSwap</p>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- Profil Card -->
+      <div class="card">
+        <div class="card-header">
+          <i class="fas fa-user-circle"></i>
+          <h2>Mon profil</h2>
+        </div>
+        <div id="profile" class="profile-content"></div>
+      </div>
+
+      <!-- Ajouter compétence Card -->
+      <div class="card">
+        <div class="card-header">
+          <i class="fas fa-plus-circle"></i>
+          <h2>Ajouter une compétence</h2>
+        </div>
+        <form id="skillForm">
+          <div class="form-group">
+            <input type="text" id="skillName" placeholder="Ex: Node.js, Python, Design..." required>
+          </div>
+          <div class="skill-type-group">
+            <label class="radio-label">
+              <input type="radio" name="skillType" value="teach" checked>
+              <span><i class="fas fa-chalkboard-teacher"></i> J'enseigne</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="skillType" value="learn">
+              <span><i class="fas fa-graduation-cap"></i> J'apprends</span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">
+            <i class="fas fa-plus"></i> Ajouter
+          </button>
+        </form>
+      </div>
+
+      <!-- Mes compétences Card -->
+      <div class="card card-full">
+        <div class="card-header">
+          <i class="fas fa-tags"></i>
+          <h2>Mes compétences</h2>
+        </div>
+        <div id="skills" class="skills-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    const token = localStorage.getItem('token');
+    
+    if (!token) {
+      window.location.href = 'login.html';
+    }
+    
+    async function loadProfile() {
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+          const user = await response.json();
+          localStorage.setItem('user', JSON.stringify(user));
+          
+          // Nouveau design avec avatar et bouton modifier
+          document.getElementById('profile').innerHTML = `
+            <div class="profile-avatar">
+              <i class="fas fa-user-circle"></i>
+            </div>
+            <div class="profile-info">
+              <h3>${user.name}</h3>
+              <p><i class="fas fa-envelope"></i> ${user.email}</p>
+              <p><i class="fas fa-map-marker-alt"></i> ${user.location || 'Non renseignée'}</p>
+              <p><i class="fas fa-comment"></i> ${user.bio || 'Aucune bio'}</p>
+              <a href="edit-profile.html" class="btn btn-small" style="margin-top: 10px; background: #667eea; color: white; display: inline-block; text-decoration: none;">
+                <i class="fas fa-edit"></i> Modifier mon profil
+              </a>
+            </div>
+          `;
+          
+          // Afficher les compétences
+          const teachSkills = user.teachSkills || [];
+          const learnSkills = user.learnSkills || [];
+          
+          let skillsHtml = '';
+          if (teachSkills.length > 0) {
+            skillsHtml += `<div class="skill-category"><h3><i class="fas fa-chalkboard-teacher"></i> J'enseigne</h3><div class="skill-list">`;
+            teachSkills.forEach(s => skillsHtml += `<span class="skill-tag skill-teach"><i class="fas fa-star"></i> ${s}</span>`);
+            skillsHtml += `</div></div>`;
+          }
+          
+          if (learnSkills.length > 0) {
+            skillsHtml += `<div class="skill-category"><h3><i class="fas fa-graduation-cap"></i> Je veux apprendre</h3><div class="skill-list">`;
+            learnSkills.forEach(s => skillsHtml += `<span class="skill-tag skill-learn"><i class="fas fa-book"></i> ${s}</span>`);
+            skillsHtml += `</div></div>`;
+          }
+          
+          if (teachSkills.length === 0 && learnSkills.length === 0) {
+            skillsHtml = '<p class="empty-message">Aucune compétence ajoutée. Commencez par en ajouter une !</p>';
+          }
+          
+          document.getElementById('skills').innerHTML = skillsHtml;
+        } else {
+          localStorage.removeItem('token');
+          window.location.href = 'login.html';
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    
+    document.getElementById('skillForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const skillName = document.getElementById('skillName').value;
+      const skillType = document.querySelector('input[name="skillType"]:checked').value;
+      
+      if (!skillName.trim()) {
+        alert('Veuillez entrer un nom de compétence');
+        return;
+      }
+      
+      try {
+        const response = await fetch(`${API_URL}/users/skills`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ skillName, type: skillType })
+        });
+        
+        if (response.ok) {
+          document.getElementById('skillName').value = '';
+          loadProfile();
+        } else {
+          const result = await response.json();
+          alert(result.message);
+        }
+      } catch (error) {
+        alert('Erreur lors de l\'ajout');
+      }
+    });
+    
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.clear();
+      window.location.href = 'login.html';
+    });
+    
+    loadProfile();
+  </script>
+</body>
+</html>

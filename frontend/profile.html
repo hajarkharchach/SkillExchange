@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil utilisateur - SkillSwap</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-exchange-alt"></i>
+                <span>SkillSwap</span>
+            </div>
+            <div class="nav-links">
+                <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="users.html"><i class="fas fa-users"></i> Utilisateurs</a>
+                <a href="requests.html"><i class="fas fa-inbox"></i> Demandes</a>
+                <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Déconnexion</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard-container">
+        <div id="profileContent" class="card">
+            <div class="loading"><i class="fas fa-spinner fa-spin"></i> Chargement...</div>
+        </div>
+
+        <!-- Modal pour ajouter un avis - Version améliorée -->
+        <div id="reviewModal" class="modal" style="display: none;">
+            <div class="modal-content modern-modal">
+                <div class="modal-header">
+                    <div class="modal-header-content">
+                        <i class="fas fa-star"></i>
+                        <h3>Partagez votre expérience</h3>
+                    </div>
+                    <span class="close-modal">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="rating-prompt">
+                        <p>Comment évaluez-vous cet échange ?</p>
+                        <div class="rating-stars modern-stars">
+                            <span class="star" data-rating="1">★</span>
+                            <span class="star" data-rating="2">★</span>
+                            <span class="star" data-rating="3">★</span>
+                            <span class="star" data-rating="4">★</span>
+                            <span class="star" data-rating="5">★</span>
+                        </div>
+                        <div class="rating-label" id="ratingLabel">
+                            <span class="rating-text">Excellent !</span>
+                            <span class="rating-value">5/5</span>
+                        </div>
+                    </div>
+                    
+                    <div class="comment-prompt">
+                        <label><i class="fas fa-comment-dots"></i> Votre commentaire (optionnel)</label>
+                        <textarea id="reviewComment" rows="4" placeholder="Qu'avez-vous aimé ? Que pourrait-on améliorer ?"></textarea>
+                    </div>
+                    
+                    <button id="submitReviewBtn" class="btn btn-primary btn-full">
+                        <i class="fas fa-paper-plane"></i> Publier mon avis
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* ========== RATING AVERAGE MODERN ========== */
+        .rating-average {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            padding: 8px 16px;
+            border-radius: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .rating-average i {
+            color: #f59e0b;
+            font-size: 1rem;
+        }
+
+        .rating-average .score {
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #92400e;
+        }
+
+        .rating-average .count {
+            font-size: 0.8rem;
+            color: #b45309;
+        }
+
+        /* ========== REVIEW CARD MODERN ========== */
+        .review-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+            border: 1px solid #e2e8f0;
+        }
+
+        .review-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .reviewer-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .reviewer-avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .reviewer-name {
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .review-stars-display {
+            color: #f59e0b;
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+        }
+
+        .review-comment {
+            color: #475569;
+            line-height: 1.5;
+            margin-bottom: 10px;
+            padding-left: 50px;
+        }
+
+        .review-date {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            padding-left: 50px;
+        }
+
+        .review-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+            padding-left: 50px;
+        }
+
+        .btn-edit {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .btn-edit:hover {
+            background: #2563eb;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .profile-content {
+            display: flex;
+            gap: 25px;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .profile-avatar i {
+            font-size: 5rem;
+            color: #cbd5e0;
+            background: #f1f5f9;
+            border-radius: 50%;
+            padding: 10px;
+        }
+
+        .profile-info {
+            flex: 1;
+        }
+
+        .profile-info h3 {
+            font-size: 1.5rem;
+            color: #1e293b;
+            margin-bottom: 15px;
+        }
+
+        .profile-info p {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            color: #475569;
+            font-size: 0.95rem;
+        }
+
+        .profile-info p i {
+            width: 20px;
+            color: #667eea;
+        }
+
+        .skill-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .skill-teach {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .skill-learn {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        /* ========== MODAL MODERN STYLES ========== */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modern-modal .modal-content {
+            border-radius: 24px;
+            overflow: hidden;
+            max-width: 480px;
+            width: 90%;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .modern-modal .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 24px;
+            border-bottom: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modern-modal .modal-header-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modern-modal .modal-header-content i {
+            font-size: 1.8rem;
+            color: #fef3c7;
+        }
+
+        .modern-modal .modal-header-content h3 {
+            color: white;
+            font-size: 1.3rem;
+            margin: 0;
+        }
+
+        .modern-modal .close-modal {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            line-height: 1;
+        }
+
+        .modern-modal .close-modal:hover {
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .modern-modal .modal-body {
+            padding: 28px 24px;
+            background: white;
+        }
+
+        /* Rating prompt */
+        .rating-prompt {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .rating-prompt p {
+            color: #1e293b;
+            font-weight: 500;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        /* Modern stars */
+        .modern-stars {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .modern-stars .star {
+            font-size: 2.5rem;
+            cursor: pointer;
+            color: #cbd5e0;
+            transition: all 0.2s ease;
+        }
+
+        .modern-stars .star:hover {
+            transform: scale(1.2);
+        }
+
+        .modern-stars .star.active {
+            color: #f59e0b;
+            text-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+        }
+
+        /* Rating label */
+        .rating-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: #f1f5f9;
+            padding: 8px 20px;
+            border-radius: 40px;
+            margin-top: 5px;
+        }
+
+        .rating-text {
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .rating-value {
+            font-weight: 800;
+            color: #f59e0b;
+            font-size: 1.1rem;
+        }
+
+        /* Comment section */
+        .comment-prompt {
+            margin-bottom: 25px;
+        }
+
+        .comment-prompt label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-weight: 500;
+            color: #1e293b;
+        }
+
+        .comment-prompt label i {
+            color: #667eea;
+        }
+
+        .comment-prompt textarea {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            transition: all 0.3s;
+            resize: vertical;
+        }
+
+        .comment-prompt textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .comment-prompt textarea::placeholder {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        /* Submit button */
+        #submitReviewBtn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 40px;
+            transition: all 0.3s;
+            width: 100%;
+            color: white;
+            cursor: pointer;
+        }
+
+        #submitReviewBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 30px;
+            color: #94a3b8;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const token = localStorage.getItem('token');
+        let currentUser = null;
+        let profileUserId = null;
+        let currentRating = 5;
+
+        if (!token) {
+            window.location.href = 'login.html';
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        profileUserId = urlParams.get('id');
+
+        if (!profileUserId || isNaN(parseInt(profileUserId))) {
+            document.getElementById('profileContent').innerHTML = `
+                <div class="card">
+                    <p class="empty-message" style="color: red;">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        ID utilisateur invalide. <a href="users.html">Retour à la liste</a>
+                    </p>
+                </div>
+            `;
+        } else {
+            loadProfile();
+        }
+
+        async function loadProfile() {
+            try {
+                const userResponse = await fetch(`${API_URL}/users/${profileUserId}`);
+                if (!userResponse.ok) throw new Error(`Utilisateur non trouvé`);
+                const user = await userResponse.json();
+
+                const reviewsResponse = await fetch(`${API_URL}/reviews/user/${profileUserId}`);
+                const reviewsData = await reviewsResponse.json();
+
+                const meResponse = await fetch(`${API_URL}/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!meResponse.ok) {
+                    localStorage.removeItem('token');
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                currentUser = await meResponse.json();
+
+                let hasReviewed = false;
+                if (reviewsData.reviews && reviewsData.reviews.length > 0) {
+                    hasReviewed = reviewsData.reviews.some(r => r.reviewer_id === currentUser.id);
+                }
+
+                const teachSkills = user.teachSkills || [];
+                const learnSkills = user.learnSkills || [];
+                const canReview = currentUser.id !== user.id && !hasReviewed;
+
+                let reviewsHtml = '';
+                if (reviewsData.reviews && reviewsData.reviews.length > 0) {
+                    reviewsHtml = reviewsData.reviews.map(review => `
+                        <div class="review-card">
+                            <div class="review-header">
+                                <div class="reviewer-info">
+                                    <div class="reviewer-avatar">
+                                        ${escapeHtml(review.reviewer_name).charAt(0).toUpperCase()}
+                                    </div>
+                                    <span class="reviewer-name">${escapeHtml(review.reviewer_name)}</span>
+                                </div>
+                                <div class="review-stars-display">
+                                    ${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}
+                                </div>
+                            </div>
+                            <div class="review-comment">
+                                <i class="fas fa-quote-left" style="color: #cbd5e0; margin-right: 8px;"></i>
+                                ${escapeHtml(review.comment) || 'Aucun commentaire'}
+                            </div>
+                            <div class="review-date">
+                                <i class="fas fa-calendar-alt"></i> ${new Date(review.created_at).toLocaleDateString('fr-FR')}
+                            </div>
+                            ${review.reviewer_id === currentUser.id ? `
+                                <div class="review-actions">
+                                    <button class="btn-edit" onclick='editReview(${review.id}, ${review.rating}, "${escapeHtml(review.comment || '').replace(/"/g, '&quot;')}")'>
+                                        <i class="fas fa-edit"></i> Modifier
+                                    </button>
+                                    <button class="btn-danger" onclick="deleteReview(${review.id})">
+                                        <i class="fas fa-trash"></i> Supprimer
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('');
+                } else {
+                    reviewsHtml = '<p class="empty-message">⭐ Aucun avis pour le moment</p>';
+                }
+
+                document.getElementById('profileContent').innerHTML = `
+                    <div class="profile-header" style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap;">
+                        <div class="profile-content" style="flex: 1;">
+                            <div class="profile-avatar">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                            <div class="profile-info">
+                                <h3>${escapeHtml(user.name)}</h3>
+                                <p><i class="fas fa-envelope"></i> ${escapeHtml(user.email)}</p>
+                                <p><i class="fas fa-map-marker-alt"></i> ${escapeHtml(user.location) || 'Non renseignée'}</p>
+                                <p><i class="fas fa-comment"></i> ${escapeHtml(user.bio) || 'Aucune bio'}</p>
+                                <div class="rating-average">
+                                    <i class="fas fa-star"></i>
+                                    <span class="score">${reviewsData.averageRating || '0'}/5</span>
+                                    <span class="count">(${reviewsData.totalReviews || 0} avis)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button onclick="sendRequest()" class="btn btn-primary">
+                                <i class="fas fa-paper-plane"></i> Envoyer demande
+                            </button>
+                            ${canReview ? `<button onclick="openReviewModal()" class="btn btn-outline" style="border-color: #667eea; color: #667eea;">
+                                <i class="fas fa-star"></i> Donner mon avis
+                            </button>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 30px;">
+                        <h3><i class="fas fa-tags"></i> Compétences</h3>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                            ${teachSkills.map(s => `<span class="skill-tag skill-teach"><i class="fas fa-chalkboard-teacher"></i> ${escapeHtml(s)}</span>`).join('')}
+                            ${learnSkills.map(s => `<span class="skill-tag skill-learn"><i class="fas fa-graduation-cap"></i> ${escapeHtml(s)}</span>`).join('')}
+                            ${teachSkills.length === 0 && learnSkills.length === 0 ? '<p>Aucune compétence renseignée</p>' : ''}
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 30px;">
+                        <h3><i class="fas fa-star"></i> Avis (${reviewsData.totalReviews || 0})</h3>
+                        <div style="margin-top: 15px;">
+                            ${reviewsHtml}
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error("Erreur:", error);
+                document.getElementById('profileContent').innerHTML = `
+                    <div class="card">
+                        <p class="empty-message" style="color: red;">
+                            <i class="fas fa-exclamation-triangle"></i> 
+                            Erreur: ${error.message}<br><br>
+                            <a href="users.html" class="btn btn-primary">Retour à la liste</a>
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function (m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function sendRequest() {
+            const skillOffered = prompt("Quelle compétence pouvez-vous enseigner ?");
+            if (!skillOffered) return;
+            const message = prompt("Message pour l'utilisateur :");
+
+            fetch(`${API_URL}/connections`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ toUserId: parseInt(profileUserId), skillOffered, message })
+            })
+                .then(res => res.json())
+                .then(data => alert(data.message))
+                .catch(err => alert('Erreur: ' + err.message));
+        }
+
+        function openReviewModal() {
+            document.getElementById('reviewModal').style.display = 'flex';
+            currentRating = 5;
+            document.getElementById('reviewRating').value = 5;
+            updateRatingLabel(5);
+            document.getElementById('reviewComment').value = '';
+            
+            const stars = document.querySelectorAll('.modern-stars .star');
+            stars.forEach(s => {
+                if (parseInt(s.dataset.rating) <= 5) {
+                    s.classList.add('active');
+                } else {
+                    s.classList.remove('active');
+                }
+            });
+        }
+
+        function closeReviewModal() {
+            document.getElementById('reviewModal').style.display = 'none';
+        }
+
+        function updateRatingLabel(rating) {
+            const ratingTexts = {
+                1: 'Très déçu',
+                2: 'Peu satisfait',
+                3: 'Correct',
+                4: 'Bien',
+                5: 'Excellent !'
+            };
+            const ratingLabel = document.querySelector('.rating-text');
+            const ratingValue = document.querySelector('.rating-value');
+            if (ratingLabel) ratingLabel.textContent = ratingTexts[rating] || 'Excellent !';
+            if (ratingValue) ratingValue.textContent = `${rating}/5`;
+        }
+
+        function initStars() {
+            const stars = document.querySelectorAll('.modern-stars .star');
+            stars.forEach(star => {
+                star.removeEventListener('click', star.clickHandler);
+                const clickHandler = () => {
+                    const rating = parseInt(star.dataset.rating);
+                    currentRating = rating;
+                    document.getElementById('reviewRating').value = rating;
+                    stars.forEach(s => {
+                        if (parseInt(s.dataset.rating) <= rating) {
+                            s.classList.add('active');
+                        } else {
+                            s.classList.remove('active');
+                        }
+                    });
+                    updateRatingLabel(rating);
+                };
+                star.addEventListener('click', clickHandler);
+                star.clickHandler = clickHandler;
+            });
+        }
+
+        async function editReview(reviewId, currentRatingVal, currentComment) {
+            const newRating = prompt("Nouvelle note (1-5) :", currentRatingVal);
+            if (!newRating) return;
+            const newComment = prompt("Nouveau commentaire :", currentComment);
+
+            try {
+                const response = await fetch(`${API_URL}/reviews/${reviewId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ rating: parseInt(newRating), comment: newComment })
+                });
+                const result = await response.json();
+                alert(result.message);
+                if (response.ok) loadProfile();
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+
+        async function deleteReview(reviewId) {
+            if (!confirm("Supprimer cet avis ?")) return;
+            try {
+                const response = await fetch(`${API_URL}/reviews/${reviewId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const result = await response.json();
+                alert(result.message);
+                if (response.ok) loadProfile();
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+
+        document.querySelector('.close-modal')?.addEventListener('click', closeReviewModal);
+        window.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('reviewModal')) closeReviewModal();
+        });
+
+        document.getElementById('submitReviewBtn')?.addEventListener('click', async () => {
+            const comment = document.getElementById('reviewComment').value;
+            const rating = currentRating;
+            try {
+                const response = await fetch(`${API_URL}/reviews`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ revieweeId: parseInt(profileUserId), rating, comment })
+                });
+                const result = await response.json();
+                alert(result.message);
+                if (response.ok) {
+                    closeReviewModal();
+                    loadProfile();
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        });
+
+        initStars();
+        updateRatingLabel(5);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demandes - SkillSwap</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="logo">
+        <i class="fas fa-exchange-alt"></i>
+        <span>SkillSwap</span>
+      </div>
+      <div class="nav-links">
+        <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+        <a href="users.html"><i class="fas fa-users"></i> Utilisateurs</a>
+        <a href="requests.html" class="active"><i class="fas fa-inbox"></i> Demandes</a>
+        <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Déconnexion</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <div class="dashboard-header">
+      <h1><i class="fas fa-inbox"></i> Mes demandes</h1>
+      <p>Gérez vos demandes d'échange</p>
+    </div>
+
+    <div class="requests-grid">
+      <!-- Demandes reçues -->
+      <div class="card">
+        <div class="card-header">
+          <i class="fas fa-download"></i>
+          <h2>Demandes reçues</h2>
+          <span class="badge" id="receivedCount">0</span>
+        </div>
+        <div id="receivedRequests" class="requests-list"></div>
+      </div>
+
+      <!-- Demandes envoyées -->
+      <div class="card">
+        <div class="card-header">
+          <i class="fas fa-upload"></i>
+          <h2>Demandes envoyées</h2>
+          <span class="badge" id="sentCount">0</span>
+        </div>
+        <div id="sentRequests" class="requests-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    const token = localStorage.getItem('token');
+    
+    if (!token) window.location.href = 'login.html';
+    
+    async function loadRequests() {
+      try {
+        const response = await fetch(`${API_URL}/connections/my-requests`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+        
+        document.getElementById('receivedCount').textContent = data.received?.length || 0;
+        document.getElementById('sentCount').textContent = data.sent?.length || 0;
+        
+        // Demandes reçues
+        let receivedHtml = '';
+        if (data.received && data.received.length > 0) {
+          for (const req of data.received) {
+            const statusClass = req.status === 'pending' ? 'status-pending' : req.status === 'accepted' ? 'status-accepted' : 'status-rejected';
+            const statusText = req.status === 'pending' ? 'En attente' : req.status === 'accepted' ? 'Acceptée' : 'Refusée';
+            const statusIcon = req.status === 'pending' ? 'fa-clock' : req.status === 'accepted' ? 'fa-check-circle' : 'fa-times-circle';
+            
+            receivedHtml += `
+              <div class="request-item">
+                <div class="request-header">
+                  <div class="request-user">
+                    <i class="fas fa-user-circle"></i>
+                    <strong>${req.user_name}</strong>
+                  </div>
+                  <div class="request-status ${statusClass}">
+                    <i class="fas ${statusIcon}"></i> ${statusText}
+                  </div>
+                </div>
+                <div class="request-body">
+                  <p><i class="fas fa-chalkboard-teacher"></i> Compétence offerte : <strong>${req.skill_offered || 'Non spécifiée'}</strong></p>
+                  <p><i class="fas fa-comment"></i> Message : "${req.message || 'Aucun message'}"</p>
+                </div>
+                ${req.status === 'pending' ? `
+                  <div class="request-actions">
+                    <button onclick="updateRequest(${req.id}, 'accepted')" class="btn btn-success btn-small">
+                      <i class="fas fa-check"></i> Accepter
+                    </button>
+                    <button onclick="updateRequest(${req.id}, 'rejected')" class="btn btn-danger btn-small">
+                      <i class="fas fa-times"></i> Refuser
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }
+        } else {
+          receivedHtml = '<div class="empty-message"><i class="fas fa-inbox"></i><p>Aucune demande reçue</p></div>';
+        }
+        
+        // Demandes envoyées
+        let sentHtml = '';
+        if (data.sent && data.sent.length > 0) {
+          for (const req of data.sent) {
+            const statusClass = req.status === 'pending' ? 'status-pending' : req.status === 'accepted' ? 'status-accepted' : 'status-rejected';
+            const statusText = req.status === 'pending' ? 'En attente' : req.status === 'accepted' ? 'Acceptée' : 'Refusée';
+            const statusIcon = req.status === 'pending' ? 'fa-clock' : req.status === 'accepted' ? 'fa-check-circle' : 'fa-times-circle';
+            
+            sentHtml += `
+              <div class="request-item">
+                <div class="request-header">
+                  <div class="request-user">
+                    <i class="fas fa-user-circle"></i>
+                    <strong>${req.user_name}</strong>
+                  </div>
+                  <div class="request-status ${statusClass}">
+                    <i class="fas ${statusIcon}"></i> ${statusText}
+                  </div>
+                </div>
+                <div class="request-body">
+                  <p><i class="fas fa-chalkboard-teacher"></i> Compétence offerte : <strong>${req.skill_offered || 'Non spécifiée'}</strong></p>
+                  <p><i class="fas fa-comment"></i> Message : "${req.message || 'Aucun message'}"</p>
+                </div>
+              </div>
+            `;
+          }
+        } else {
+          sentHtml = '<div class="empty-message"><i class="fas fa-paper-plane"></i><p>Aucune demande envoyée</p></div>';
+        }
+        
+        document.getElementById('receivedRequests').innerHTML = receivedHtml;
+        document.getElementById('sentRequests').innerHTML = sentHtml;
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    
+    async function updateRequest(connectionId, status) {
+      try {
+        const response = await fetch(`${API_URL}/connections/${connectionId}/status`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ status })
+        });
+        
+        const result = await response.json();
+        alert(result.message);
+        loadRequests();
+      } catch (error) {
+        alert('Erreur lors de la mise à jour');
+      }
+    }
+    
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.clear();
+      window.location.href = 'login.html';
+    });
+    
+    loadRequests();
+  </script>
+</body>
+</html>

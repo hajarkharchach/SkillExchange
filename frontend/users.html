@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Utilisateurs - SkillSwap</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="logo">
+        <i class="fas fa-exchange-alt"></i>
+        <span>SkillSwap</span>
+      </div>
+      <div class="nav-links">
+        <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+        <a href="users.html" class="active"><i class="fas fa-users"></i> Utilisateurs</a>
+        <a href="requests.html"><i class="fas fa-inbox"></i> Demandes</a>
+        <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Déconnexion</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <div class="dashboard-header">
+      <h1><i class="fas fa-users"></i> Utilisateurs</h1>
+      <p>Découvrez et connectez-vous avec d'autres membres</p>
+    </div>
+
+    <!-- Recherche -->
+    <div class="search-card">
+      <form id="searchForm">
+        <div class="search-row">
+          <div class="search-input-group">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchSkill" placeholder="Rechercher par compétence (ex: Node.js, Python...)">
+          </div>
+          <div class="search-type-group">
+            <label class="radio-label">
+              <input type="radio" name="searchType" value="teach" checked>
+              <span>Qui enseigne</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="searchType" value="learn">
+              <span>Qui apprend</span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Rechercher</button>
+          <button type="button" id="resetBtn" class="btn btn-outline"><i class="fas fa-times"></i>
+            Réinitialiser</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Résultats -->
+    <div id="usersList" class="users-grid"></div>
+    <div id="loading" class="loading" style="display: none;">
+      <i class="fas fa-spinner fa-spin"></i> Chargement...
+    </div>
+  </div>
+
+  <style>
+    /* Style pour rendre toute la carte cliquable */
+    .user-card {
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .user-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    .user-card-avatar,
+    .user-card-info h3 {
+      cursor: pointer;
+    }
+
+    button {
+      cursor: pointer;
+    }
+  </style>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+    const token = localStorage.getItem('token');
+    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+    if (!token) window.location.href = 'login.html';
+
+    async function loadUsers(searchSkill = '', searchType = 'teach') {
+      document.getElementById('loading').style.display = 'flex';
+
+      let url = `${API_URL}/users`;
+
+      if (searchSkill) {
+        url = `${API_URL}/users/search?skill=${encodeURIComponent(searchSkill)}&type=${searchType}`;
+      }
+
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+        const users = data.users;
+
+        document.getElementById('loading').style.display = 'none';
+
+        if (!users || users.length === 0) {
+          document.getElementById('usersList').innerHTML = '<div class="empty-state"><i class="fas fa-user-friends"></i><p>Aucun utilisateur trouvé</p></div>';
+          return;
+        }
+
+        let html = '';
+        for (const user of users) {
+          if (user.id === currentUser.id) continue;
+
+          const teachSkills = user.teachSkills || [];
+          const learnSkills = user.learnSkills || [];
+
+          // Récupérer la note moyenne
+          let avgRating = 'Nouveau';
+          let ratingValue = 0;
+          try {
+            const ratingRes = await fetch(`${API_URL}/reviews/user/${user.id}`);
+            const ratingData = await ratingRes.json();
+            if (ratingData.averageRating && ratingData.averageRating > 0) {
+              ratingValue = parseFloat(ratingData.averageRating);
+              avgRating = `${ratingValue.toFixed(1)} ★ (${ratingData.totalReviews || 0})`;
+            } else {
+              avgRating = 'Nouveau';
+            }
+          } catch (e) {
+            avgRating = 'Nouveau';
+          }
+
+          html += `
+                        <div class="user-card" onclick="goToProfile(${user.id})">
+                            <div class="user-card-avatar">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                            <div class="user-card-info">
+                                <h3>${escapeHtml(user.name)}</h3>
+                                <div class="user-rating" style="display: flex; align-items: center; gap: 5px; margin-bottom: 5px;">
+                                    <i class="fas fa-star" style="color: #f59e0b; font-size: 0.8rem;"></i>
+                                    <span style="font-size: 0.8rem; font-weight: 500;">${avgRating}</span>
+                                </div>
+                                <p class="user-location"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(user.location) || 'Localisation non renseignée'}</p>
+                                <p class="user-bio">${escapeHtml(user.bio) ? escapeHtml(user.bio).substring(0, 80) + (escapeHtml(user.bio).length > 80 ? '...' : '') : ''}</p>
+                                <div class="user-skills">
+                                    ${teachSkills.slice(0, 3).map(s => `<span class="skill-tag skill-teach">${escapeHtml(s)}</span>`).join('')}
+                                    ${learnSkills.slice(0, 2).map(s => `<span class="skill-tag skill-learn">${escapeHtml(s)}</span>`).join('')}
+                                </div>
+                                <button class="btn btn-primary btn-small" onclick="event.stopPropagation(); sendRequest(${user.id})">
+                                    <i class="fas fa-paper-plane"></i> Envoyer demande
+                                </button>
+                            </div>
+                        </div>
+                    `;
+        }
+
+        document.getElementById('usersList').innerHTML = html;
+      } catch (error) {
+        console.error("Erreur loadUsers:", error);
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('usersList').innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Erreur de chargement</p></div>';
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>]/g, function (m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+      });
+    }
+
+    function goToProfile(userId) {
+      console.log("=== REDIRECTION ===");
+      console.log("ID utilisateur:", userId);
+
+      if (!userId || isNaN(userId)) {
+        console.error("ID invalide:", userId);
+        alert("Erreur: ID utilisateur invalide");
+        return;
+      }
+
+      // Utiliser un lien direct avec .html
+      const targetUrl = `/profile.html?id=${userId}`;
+      console.log("URL cible:", targetUrl);
+      window.location.href = targetUrl;
+    }
+    async function sendRequest(toUserId) {
+      event.stopPropagation();
+      const skillOffered = prompt("Quelle compétence pouvez-vous enseigner ?");
+      if (!skillOffered) return;
+
+      const message = prompt("Message pour l'utilisateur :");
+
+      try {
+        const response = await fetch(`${API_URL}/connections`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ toUserId, skillOffered, message })
+        });
+
+        const result = await response.json();
+        alert(result.message);
+      } catch (error) {
+        alert('Erreur lors de l\'envoi de la demande: ' + error.message);
+      }
+    }
+
+    document.getElementById('searchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const skill = document.getElementById('searchSkill').value;
+      const type = document.querySelector('input[name="searchType"]:checked').value;
+      loadUsers(skill, type);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.getElementById('searchSkill').value = '';
+      loadUsers();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.clear();
+      window.location.href = 'login.html';
+    });
+
+    loadUsers();
+  </script>
+</body>
+
+</html>

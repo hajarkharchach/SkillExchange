@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription - SkillSwap</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="logo">
+        <i class="fas fa-exchange-alt"></i>
+        <span>SkillSwap</span>
+      </div>
+      <div class="nav-links">
+        <a href="index.html">Accueil</a>
+        <a href="login.html">Connexion</a>
+        <a href="register.html" class="active">Inscription</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-header">
+        <i class="fas fa-user-plus"></i>
+        <h2>Inscription</h2>
+        <p>Rejoignez la communauté SkillSwap</p>
+      </div>
+      
+      <div id="message" class="message-container"></div>
+      
+      <form id="registerForm">
+        <div class="form-group">
+          <label><i class="fas fa-user"></i> Nom complet</label>
+          <input type="text" id="name" placeholder="Votre nom" required>
+        </div>
+        
+        <div class="form-group">
+          <label><i class="fas fa-envelope"></i> Email</label>
+          <input type="email" id="email" placeholder="exemple@email.com" required>
+        </div>
+        
+        <div class="form-group">
+          <label><i class="fas fa-key"></i> Mot de passe</label>
+          <input type="password" id="password" placeholder="Au moins 6 caractères" required>
+        </div>
+        
+        <div class="form-group">
+          <label><i class="fas fa-comment"></i> Bio</label>
+          <textarea id="bio" rows="3" placeholder="Parlez un peu de vous..."></textarea>
+        </div>
+        
+        <div class="form-group">
+          <label><i class="fas fa-map-marker-alt"></i> Ville</label>
+          <input type="text" id="location" placeholder="Casablanca, Rabat, ...">
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-full">
+          <i class="fas fa-check-circle"></i> S'inscrire
+        </button>
+      </form>
+      
+      <div class="auth-footer">
+        <p>Déjà un compte ? <a href="login.html">Connectez-vous</a></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const data = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+        bio: document.getElementById('bio').value,
+        location: document.getElementById('location').value
+      };
+      
+      try {
+        const response = await fetch('http://localhost:3000/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+          localStorage.setItem('token', result.token);
+          localStorage.setItem('user', JSON.stringify(result.user));
+          window.location.href = 'dashboard.html';
+        } else {
+          document.getElementById('message').innerHTML = 
+            `<div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> ${result.message}</div>`;
+        }
+      } catch (error) {
+        document.getElementById('message').innerHTML = 
+          `<div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> Erreur de connexion au serveur</div>`;
+      }
+    });
+    
+    if (localStorage.getItem('token')) {
+      window.location.href = 'dashboard.html';
+    }
+  </script>
+</body>
+</html>
